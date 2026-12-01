@@ -15,11 +15,10 @@ let timestampISO = null;
 /* ---------- Bootstrap ---------- */
 
 async function init() {
-  try {
-    config = await fetchJSON("config/app.json");
-  } catch (err) {
+  config = await loadConfig();
+  if (!config) {
     $("#entry-form").innerHTML = "";
-    showToast("Could not load config/app.json", "error");
+    showToast("Could not load configuration", "error");
     return;
   }
 
@@ -400,6 +399,26 @@ function showToast(message, kind = "info") {
   toast.hidden = false;
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => (toast.hidden = true), 3500);
+}
+
+/**
+ * Try config/app.json first. If it cannot be fetched (file:// access,
+ * missing file, server down), fall back to the copy embedded in index.html.
+ */
+async function loadConfig() {
+  try {
+    return await fetchJSON("config/app.json");
+  } catch (err) {
+    console.warn("config/app.json unavailable, using embedded config:", err);
+  }
+
+  try {
+    const node = document.getElementById("embedded-config");
+    return node ? JSON.parse(node.textContent) : null;
+  } catch (err) {
+    console.error("Embedded config is invalid JSON:", err);
+    return null;
+  }
 }
 
 async function fetchJSON(url) {

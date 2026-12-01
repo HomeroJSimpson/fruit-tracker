@@ -25,11 +25,25 @@
     "jpegQuality": 0.8
   },
 
+  "groups": {
+    "observed": {
+      "label": "Observed"
+    },
+    "tree": {
+      "label": "Tree"
+    },
+    "harvest": {
+      "label": "Harvest season",
+      "help": "Optional. Leave blank if unknown."
+    }
+  },
+
   "fields": [
     {
       "key": "location",
       "label": "Location",
       "type": "geolocation",
+      "group": "observed",
       "auto": true,
       "required": true
     },
@@ -37,6 +51,7 @@
       "key": "timestamp",
       "label": "Date & time",
       "type": "datetime",
+      "group": "observed",
       "auto": true,
       "required": true
     },
@@ -44,6 +59,7 @@
       "key": "name",
       "label": "Name",
       "type": "text",
+      "group": "tree",
       "required": true,
       "unique": true,
       "maxLength": 40,
@@ -54,10 +70,30 @@
       "key": "description",
       "label": "Description",
       "type": "textarea",
+      "group": "tree",
+      "wide": true,
       "required": false,
       "maxLength": 1000,
       "rows": 4,
       "placeholder": "Variety, condition, fruiting season, access notes…"
+    },
+    {
+      "key": "harvest_start",
+      "label": "Season start",
+      "type": "date",
+      "group": "harvest",
+      "required": false,
+      "prefill": "today",
+      "help": "When the fruit starts ripening"
+    },
+    {
+      "key": "harvest_end",
+      "label": "Season end",
+      "type": "date",
+      "group": "harvest",
+      "required": false,
+      "afterField": "harvest_start",
+      "help": "When the fruit is typically finished"
     },
     {
       "key": "photos",
