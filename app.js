@@ -1,5 +1,5 @@
 /* Fruit Tracker: config-driven entry form.
- * Reads config/app.json, renders fields, collects GPS/time/photos,
+ * Reads ./app.json, renders fields, collects GPS/time/photos,
  * and posts the entry to the Google Apps Script web app.
  */
 
@@ -347,7 +347,7 @@ async function onSubmit(e) {
 async function postEntry(payload) {
   const url = config.backend.endpointUrl;
   if (!url || url.includes("REPLACE_WITH")) {
-    throw new Error("Set backend.endpointUrl in config/app.json");
+    throw new Error("Set backend.endpointUrl in ./app.json");
   }
 
   const controller = new AbortController();
@@ -402,14 +402,14 @@ function showToast(message, kind = "info") {
 }
 
 /**
- * Try config/app.json first. If it cannot be fetched (file:// access,
+ * Try ./app.json first. If it cannot be fetched (file:// access,
  * missing file, server down), fall back to the copy embedded in index.html.
  */
 async function loadConfig() {
   try {
-    return await fetchJSON("config/app.json");
+    return await fetchJSON("./app.json");
   } catch (err) {
-    console.warn("config/app.json unavailable, using embedded config:", err);
+    console.warn("./app.json unavailable, using embedded config:", err);
   }
 
   try {

@@ -4,7 +4,7 @@
  * Script Properties (Project Settings > Script Properties):
  *   SHEET_ID         ID of the Google Sheet (from its URL)
  *   PHOTO_FOLDER_ID  ID of the Drive folder for photos
- *   API_TOKEN        Shared secret; must match backend.apiToken in config/app.json
+ *   API_TOKEN        Shared secret; must match backend.apiToken in ./app.json
  *
  * Deploy: Deploy > New deployment > Web app
  *   Execute as: Me

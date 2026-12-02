@@ -8,11 +8,11 @@ Google Sheet, and photos go to a Google Drive folder.
 
 ```
 fruit-tracker/
-├── index.html              Page shell
-├── config/app.json         General settings and field definitions
-├── assets/css/styles.css   Mobile-first, adaptive layout
-├── assets/js/app.js        Form builder, GPS, photos, submit
-├── apps-script/Code.gs     Google Apps Script backend (Sheet + Drive)
+├── index.html    Page shell
+├── app.json      General settings and field definitions
+├── styles.css    Mobile-first, adaptive layout
+├── app.js        Form builder, GPS, photos, submit
+├── Code.gs       Google Apps Script backend (Sheet + Drive)
 └── README.md
 ```
 
