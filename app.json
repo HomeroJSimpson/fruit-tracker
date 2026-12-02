@@ -1,7 +1,7 @@
 {
   "app": {
-    "title": "Better Stomach",
-    "subtitle": "Your Friendly Neighborhood Fruit Tracker",
+    "title": "Neighborhood Fruit Tracker",
+    "subtitle": "Log fruit trees as you find them",
     "submitLabel": "Save tree",
     "theme": {
       "accent": "#2e7d32"
