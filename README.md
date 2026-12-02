@@ -23,8 +23,10 @@ fruit-tracker/
 
 1. Create a Google Sheet. Copy its ID from the URL:
    `https://docs.google.com/spreadsheets/d/<SHEET_ID>/edit`
+    13C2akNrjlGHq9pSwWpYeQFPZ_zzho_0I3pfvfspA7Dc
 2. Create a Drive folder for photos. Copy its ID from the folder URL:
    `https://drive.google.com/drive/folders/<FOLDER_ID>`
+    1A9SxlxJzKtYd387qekDeDuZlTWZeM6Tc
 
 ### 2. Apps Script backend
 
