@@ -9,10 +9,11 @@ Google Sheet, and photos go to a Google Drive folder.
 
 ```
 fruit-tracker/
-├── index.html              The page (JavaScript is included in this file)
-├── styles.css              Page styles
+├── index.html              The page
+├── app.js                  Form, GPS, photos, and submit logic
 ├── app.json                Settings and field definitions
-├── Code.gs                 Google Apps Script backend (Sheet + Drive)
+├── styles.css              Page styles
+├── apps-script/Code.gs     Google Apps Script backend (Sheet + Drive)
 └── README.md
 ```
 
@@ -40,7 +41,7 @@ fruit-tracker/
 
 ### 3. Configure the site
 
-Edit `./app.json`:
+Edit `app.json`:
 
 - `backend.endpointUrl`: the `/exec` URL from step 2
 - `backend.apiToken`: the same token as the `API_TOKEN` script property
@@ -48,23 +49,21 @@ Edit `./app.json`:
 ### 4. Run it
 
 - **Locally:** `python3 -m http.server 8000` from the project folder, then open
-  `http://localhost:8000`. The page loads `./app.json`, so it must be served
+  `http://localhost:8000`. The page loads `app.json`, so it must be served
   over HTTP rather than opened from disk.
 - **Hosted:** Push to GitHub and enable **GitHub Pages** on the repo. It serves
   over HTTPS, so GPS and camera work on mobile.
 
 ## Settings
 
-The page reads `./app.json`. If that file can't be loaded within 2 seconds,
-it uses a copy of the same settings embedded in `index.html` (`#embedded-config`).
-
-**When you change `./app.json`, copy the same change into `index.html`.** The
-embedded copy is only used as a fallback, so the two can drift apart without any
-visible sign until the JSON file fails to load.
+The page always loads its settings from `app.json`, in the same folder as
+`index.html`. If the file can't be loaded within 2 seconds, the page shows the
+reason instead of the form. Serve the folder over HTTP; opening `index.html`
+directly from disk won't load `app.json`.
 
 ## Customizing fields
 
-Fields are defined in `./app.json` under `fields`, and grouped boxes are
+Fields are defined in `app.json` under `fields`, and grouped boxes are
 defined under `groups`.
 
 | Attribute     | Applies to        | Meaning                                                              |
@@ -87,6 +86,7 @@ defined under `groups`.
 | `help`        | all               | Helper text under the field                                          |
 | `maxCount`    | photos            | Maximum number of photos                                             |
 | `accept`      | photos            | File types accepted (default `image/*`)                              |
+| `capture`     | photos            | `"environment"` opens the rear camera directly instead of a file picker (one photo per tap) |
 
 Groups are defined like this:
 
@@ -98,7 +98,7 @@ Groups are defined like this:
 
 Adding a field creates its sheet column on the first save only. For a sheet that
 already has data, add the column header yourself, in the same order as the fields
-in `./app.json`.
+in `app.json`.
 
 ## Notes and limitations
 
@@ -115,4 +115,4 @@ in `./app.json`.
 - **Photo sharing:** Uploaded photos are set to "anyone with the link can view."
   Change `setSharing` in `Code.gs` if you prefer private files.
 - **Payload size:** Photos are resized to 1600px and compressed to JPEG, which
-  keeps each request small. Adjust `./app.json` > `images` if needed.
+  keeps each request small. Adjust `app.json` > `images` if needed.

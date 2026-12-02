@@ -136,7 +136,10 @@
       "required": false,
       "maxCount": 3,
       "accept": "image/*",
-      "help": "Up to 3 photos. Images are resized before upload."
+      "help": "Take up to 3 photos with the camera. Images are resized before upload.",
+      "capture": "environment",
+      "group": "tree",
+      "wide": true
     }
   ]
 }

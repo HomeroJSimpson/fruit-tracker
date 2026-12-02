@@ -15,10 +15,19 @@ let timestampISO = null;
 /* ---------- Bootstrap ---------- */
 
 async function init() {
-  config = await loadConfig();
-  if (!config) {
-    $("#entry-form").innerHTML = "";
-    showToast("Could not load configuration", "error");
+  try {
+    config = await loadConfig();
+  } catch (err) {
+    const form = $("#entry-form");
+    form.innerHTML = "";
+    form.append(el("p", {
+      className: "noscript",
+      textContent:
+        `Could not load app.json (${err.message}). ` +
+        "Make sure app.json is in the same folder as index.html, and that the " +
+        "folder is served over HTTP, for example: python3 -m http.server 8000",
+    }));
+    showToast("Configuration not loaded", "error");
     return;
   }
 
@@ -48,8 +57,16 @@ function el(tag, props = {}, children = []) {
 function buildForm() {
   const form = $("#entry-form");
   form.innerHTML = "";
+  const groups = config.groups || {};
+  const rendered = new Set();
   for (const field of fields) {
-    form.appendChild(buildField(field));
+    if (field.group) {
+      if (rendered.has(field.group)) continue;
+      rendered.add(field.group);
+      form.appendChild(buildGroup(field.group, groups[field.group] || {}));
+    } else {
+      form.appendChild(buildField(field));
+    }
   }
   form.appendChild(
     el("div", { className: "btn-submit" }, [
@@ -61,13 +78,29 @@ function buildForm() {
       }),
     ])
   );
+  prefillFields();
+  updateVisibility();
   form.addEventListener("submit", onSubmit);
+}
+
+/** Wraps the fields that share a `group` key in a labelled fieldset. */
+function buildGroup(groupKey, group) {
+  const fieldset = el("fieldset", { className: `field-group field-group-${groupKey}` });
+  fieldset.append(el("legend", { textContent: group.label || groupKey }));
+  if (group.help) fieldset.append(el("p", { className: "help", textContent: group.help }));
+
+  const inner = el("div", { className: "group-fields" });
+  fields
+    .filter((f) => f.group === groupKey)
+    .forEach((f) => inner.append(buildField(f)));
+  fieldset.append(inner);
+  return fieldset;
 }
 
 function buildField(f) {
   const id = `f-${f.key}`;
   const labelText = f.label + (f.required ? " *" : "");
-  const wrap = el("div", { className: `field field-${f.type}` });
+  const wrap = el("div", { className: `field field-${f.type}${f.wide ? " wide" : ""}` });
 
   switch (f.type) {
     case "geolocation": {
@@ -93,19 +126,49 @@ function buildField(f) {
     }
 
     case "photos": {
+      // capture: open the camera directly. Camera capture takes one photo per
+      // selection, so multiple selection is turned off in that mode.
       const input = el("input", {
         id,
         type: "file",
         accept: f.accept || "image/*",
-        multiple: true,
+        multiple: !f.capture,
       });
+      if (f.capture) {
+        input.setAttribute("capture", f.capture);
+        input.className = "visually-hidden";
+      }
       input.addEventListener("change", (e) => onPhotosChosen(e, f));
+      const children = [el("label", { htmlFor: id, textContent: labelText }), input];
+      if (f.capture) {
+        children.push(
+          el("button", {
+            type: "button",
+            id: "photo-btn",
+            className: "btn small",
+            textContent: "Photos",
+            onclick: () => input.click(),
+          })
+        );
+      }
       wrap.append(
-        el("label", { htmlFor: id, textContent: labelText }),
-        input,
+        ...children,
         el("div", { id: "photo-grid", className: "photo-grid" }),
         el("p", { id: "photo-count", className: "counter" })
       );
+      break;
+    }
+
+    case "select": {
+      const select = el("select", { id, name: f.key });
+      select.append(el("option", { value: "", textContent: "Choose…" }));
+      (f.options || []).forEach((opt) =>
+        select.append(el("option", { value: opt, textContent: opt }))
+      );
+      inputs[f.key] = select;
+      select.addEventListener("change", updateVisibility);
+      wrap.append(el("label", { htmlFor: id, textContent: labelText }), select);
+      if (f.help) wrap.append(el("p", { className: "help", textContent: f.help }));
       break;
     }
 
@@ -117,7 +180,8 @@ function buildField(f) {
         placeholder: f.placeholder || "",
         maxLength: f.maxLength || 10000,
       });
-      if (f.type !== "textarea") input.type = "text";
+      if (f.type === "date") input.type = "date";
+      else if (f.type !== "textarea") input.type = "text";
       if (f.type === "textarea") input.rows = f.rows || 3;
       inputs[f.key] = input;
 
@@ -248,6 +312,8 @@ function renderPhotos(max = 3) {
     ]));
   });
   $("#photo-count").textContent = `${photoItems.length}/${max} photos`;
+  const btn = $("#photo-btn");
+  if (btn) btn.disabled = photoItems.length >= max;
 }
 
 function removePhoto(index, max) {
@@ -277,7 +343,8 @@ function validate() {
       }
       continue;
     }
-    if (f.type === "text" || f.type === "textarea") {
+    if (isHidden(f)) continue;
+    if (f.type === "text" || f.type === "textarea" || f.type === "date" || f.type === "select") {
       const input = inputs[f.key];
       const value = input.value.trim();
       const bad =
@@ -288,6 +355,18 @@ function validate() {
         errors.push(`${f.label} must be ${f.maxLength} characters or fewer`);
     }
   }
+  // afterField: this field must not be earlier than the referenced field.
+  // ISO yyyy-mm-dd strings compare correctly as text.
+  for (const f of fields) {
+    if (!f.afterField) continue;
+    const earlier = inputs[f.afterField]?.value;
+    const later = inputs[f.key]?.value;
+    if (earlier && later && later < earlier) {
+      const earlierLabel = fields.find((x) => x.key === f.afterField)?.label || f.afterField;
+      errors.push(`${f.label} can't be before ${earlierLabel}`);
+    }
+  }
+
   return errors;
 }
 
@@ -378,8 +457,48 @@ function resetForm() {
   photoItems.forEach((p) => URL.revokeObjectURL(p.previewUrl));
   photoItems = [];
   renderPhotos();
+  prefillFields();
+  updateVisibility();
   stampTime();
   captureLocation();
+}
+
+/* ---------- Prefill ---------- */
+
+/** Today's date in the user's local timezone as yyyy-mm-dd (not UTC). */
+function todayLocal() {
+  const d = new Date();
+  const pad = (n) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+}
+
+/* ---------- Conditional fields ---------- */
+
+/** True when a field's showWhen condition is not met. */
+function isHidden(f) {
+  return !!f.showWhen && inputs[f.showWhen.key]?.value !== f.showWhen.equals;
+}
+
+/** Shows or hides conditional fields, clearing any value in hidden ones. */
+function updateVisibility() {
+  for (const f of fields) {
+    if (!f.showWhen || !inputs[f.key]) continue;
+    const hidden = isHidden(f);
+    const input = inputs[f.key];
+    input.closest(".field").hidden = hidden;
+    if (hidden) {
+      input.value = "";
+      input.removeAttribute("aria-invalid");
+    }
+  }
+}
+
+function prefillFields() {
+  for (const f of fields) {
+    if (f.prefill === "today" && inputs[f.key]) {
+      inputs[f.key].value = todayLocal();
+    }
+  }
 }
 
 /* ---------- Helpers ---------- */
@@ -402,23 +521,14 @@ function showToast(message, kind = "info") {
 }
 
 /**
- * Try ./app.json first. If it cannot be fetched (file:// access,
- * missing file, server down), fall back to the copy embedded in index.html.
+ * Loads settings from ./app.json. Throws if it can't be loaded, so the page
+ * can show a clear message instead of hanging.
  */
 async function loadConfig() {
-  try {
-    return await fetchJSON("./app.json");
-  } catch (err) {
-    console.warn("./app.json unavailable, using embedded config:", err);
-  }
-
-  try {
-    const node = document.getElementById("embedded-config");
-    return node ? JSON.parse(node.textContent) : null;
-  } catch (err) {
-    console.error("Embedded config is invalid JSON:", err);
-    return null;
-  }
+  const timeout = new Promise((_, reject) =>
+    setTimeout(() => reject(new Error("./app.json timed out")), 2000)
+  );
+  return Promise.race([fetchJSON("./app.json"), timeout]);
 }
 
 async function fetchJSON(url) {
