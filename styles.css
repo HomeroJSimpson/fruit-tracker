@@ -58,9 +58,35 @@ body {
   .btn-submit { grid-column: 1 / -1; }
 }
 
+/* ---------- Field groups ---------- */
+.field-group {
+  grid-column: 1 / -1;
+  min-width: 0;
+  margin: 0;
+  padding: .75rem 1rem 1rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+.field-group legend {
+  padding: 0 .4rem;
+  font-weight: 700;
+  color: var(--accent);
+}
+.field-group .help { margin: 0 0 .75rem; }
+.group-fields .field.wide { grid-column: 1 / -1; }
+.group-fields {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: 1fr;
+}
+@media (min-width: 640px) {
+  .group-fields { grid-template-columns: 1fr 1fr; }
+}
+
 .loading, .noscript { color: var(--muted); margin: 0; grid-column: 1 / -1; }
 
 /* ---------- Fields ---------- */
+.field[hidden] { display: none; }
 .field label {
   display: block;
   font-weight: 600;
@@ -69,6 +95,8 @@ body {
 }
 
 .field input[type="text"],
+.field input[type="date"],
+.field select,
 .field textarea {
   width: 100%;
   padding: .75rem .8rem;

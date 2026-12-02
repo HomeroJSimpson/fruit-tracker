@@ -11,6 +11,7 @@
  *   Who has access: Anyone
  */
 
+const ADDRESS_HEADER = "Address";
 const SUBMITTED_HEADER = "Saved at (server)";
 const MAP_HEADER = "Map link";
 
@@ -43,7 +44,7 @@ function doPost(e) {
     if (sheet.getLastRow() === 0) {
       const headers = order
         .map((k) => labels[k] || k)
-        .concat([SUBMITTED_HEADER, MAP_HEADER]);
+        .concat([ADDRESS_HEADER, SUBMITTED_HEADER, MAP_HEADER]);
       sheet.appendRow(headers);
       sheet.setFrozenRows(1);
     }
@@ -93,7 +94,8 @@ function doPost(e) {
       ? `https://maps.google.com/?q=${loc.lat},${loc.lng}`
       : "";
 
-    row.push(new Date(), mapLink);
+    const address = addressFor_(loc);
+    row.push(address, new Date(), mapLink);
     sheet.appendRow(row);
 
     return json_({ ok: true, photos: photoUrls.length });
@@ -102,6 +104,23 @@ function doPost(e) {
   } finally {
     try { lock.releaseLock(); } catch (_) { /* lock was never acquired */ }
   }
+}
+
+/**
+ * Converts GPS coordinates to a street address using Apps Script's built-in
+ * geocoder (no API key needed). Returns "" if no address is found.
+ */
+function addressFor_(loc) {
+  if (!loc || loc.lat == null || loc.lng == null) return "";
+  try {
+    const res = Maps.newGeocoder().reverseGeocode(loc.lat, loc.lng);
+    if (res && res.status === "OK" && res.results && res.results.length) {
+      return res.results[0].formatted_address || "";
+    }
+  } catch (err) {
+    console.warn("Reverse geocoding failed: " + err);
+  }
+  return "";
 }
 
 function safeName_(name) {

@@ -1,30 +1,26 @@
 {
   "app": {
-    "title": "Neighborhood Fruit Tracker",
-    "subtitle": "Log fruit trees as you find them",
+    "title": "Better Stomach",
+    "subtitle": "Your Friendly Neighborhood Fruit Tree Map",
     "submitLabel": "Save tree",
     "theme": {
       "accent": "#2e7d32"
     }
   },
-
   "backend": {
     "endpointUrl": "REPLACE_WITH_APPS_SCRIPT_WEB_APP_URL",
     "apiToken": "REPLACE_WITH_A_LONG_RANDOM_STRING",
     "timeoutMs": 45000
   },
-
   "geolocation": {
     "enableHighAccuracy": true,
     "timeout": 15000,
     "maximumAge": 60000
   },
-
   "images": {
     "maxDimension": 1600,
     "jpegQuality": 0.8
   },
-
   "groups": {
     "observed": {
       "label": "Observed"
@@ -37,7 +33,6 @@
       "help": "Optional. Leave blank if unknown."
     }
   },
-
   "fields": [
     {
       "key": "location",
@@ -65,6 +60,45 @@
       "maxLength": 40,
       "placeholder": "e.g. Oak St apple #2",
       "help": "Short ID for this tree. Must be unique."
+    },
+    {
+      "key": "species",
+      "label": "Species",
+      "type": "select",
+      "group": "tree",
+      "required": true,
+      "options": [
+        "Apple",
+        "Cherry",
+        "Lemon",
+        "Lime",
+        "Loquat",
+        "Orange",
+        "Plum",
+        "Other"
+      ]
+    },
+    {
+      "key": "species_other",
+      "label": "Other species",
+      "type": "text",
+      "group": "tree",
+      "required": true,
+      "maxLength": 40,
+      "placeholder": "e.g. Guava",
+      "showWhen": {
+        "key": "species",
+        "equals": "Other"
+      }
+    },
+    {
+      "key": "variety",
+      "label": "Variety",
+      "type": "text",
+      "group": "tree",
+      "required": false,
+      "maxLength": 40,
+      "placeholder": "e.g. Granny Smith"
     },
     {
       "key": "description",

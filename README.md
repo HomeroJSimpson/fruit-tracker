@@ -1,18 +1,18 @@
 # Fruit Tracker
 
-A mobile-first static site for logging fruit trees around the neighborhood.
-Entries (GPS, date/time, name, description, up to 3 photos) are saved to a
+A mobile-first site for logging fruit trees around the neighborhood. Each entry
+records GPS location, date and time, the tree's name, species and variety,
+a description, harvest season dates, and up to 3 photos. Entries are saved to a
 Google Sheet, and photos go to a Google Drive folder.
 
 ## Structure
 
 ```
 fruit-tracker/
-├── index.html    Page shell
-├── app.json      General settings and field definitions
-├── styles.css    Mobile-first, adaptive layout
-├── app.js        Form builder, GPS, photos, submit
-├── Code.gs       Google Apps Script backend (Sheet + Drive)
+├── index.html              The page (JavaScript is included in this file)
+├── styles.css              Page styles
+├── app.json                Settings and field definitions
+├── Code.gs                 Google Apps Script backend (Sheet + Drive)
 └── README.md
 ```
 
@@ -40,50 +40,79 @@ fruit-tracker/
 
 ### 3. Configure the site
 
-Edit `config/app.json`:
+Edit `./app.json`:
 
 - `backend.endpointUrl`: the `/exec` URL from step 2
 - `backend.apiToken`: the same token as the `API_TOKEN` script property
 
 ### 4. Run it
 
-- **Locally:** `python3 -m http.server 8000`, then open `http://localhost:8000`
-  on your computer. For a phone on the same Wi-Fi, use a tunnel or host it
-  (GPS requires HTTPS on phones).
+- **Locally:** `python3 -m http.server 8000` from the project folder, then open
+  `http://localhost:8000`. The page loads `./app.json`, so it must be served
+  over HTTP rather than opened from disk.
 - **Hosted:** Push to GitHub and enable **GitHub Pages** on the repo. It serves
   over HTTPS, so GPS and camera work on mobile.
 
+## Settings
+
+The page reads `./app.json`. If that file can't be loaded within 2 seconds,
+it uses a copy of the same settings embedded in `index.html` (`#embedded-config`).
+
+**When you change `./app.json`, copy the same change into `index.html`.** The
+embedded copy is only used as a fallback, so the two can drift apart without any
+visible sign until the JSON file fails to load.
+
 ## Customizing fields
 
-Fields are defined in `config/app.json` under `fields`. Each field has:
+Fields are defined in `./app.json` under `fields`, and grouped boxes are
+defined under `groups`.
 
-| Attribute     | Applies to      | Meaning                                              |
-|---------------|-----------------|------------------------------------------------------|
-| `key`         | all             | Column identifier; must be unique                    |
-| `label`       | all             | Text shown to the user and used as the sheet header  |
-| `type`        | all             | `text`, `textarea`, `geolocation`, `datetime`, `photos` |
-| `required`    | all             | Blocks saving when empty                             |
-| `auto`        | auto fields     | Marks the field as automatically collected           |
-| `unique`      | text            | Server rejects duplicates (case-insensitive)         |
-| `maxLength`   | text, textarea  | Character limit                                      |
-| `placeholder` | text, textarea  | Hint text                                            |
-| `rows`        | textarea        | Initial height in rows                               |
-| `help`        | text, photos    | Helper text under the field                          |
-| `maxCount`    | photos          | Maximum number of photos                             |
-| `accept`      | photos          | File types accepted (default `image/*`)              |
+| Attribute     | Applies to        | Meaning                                                              |
+|---------------|-------------------|----------------------------------------------------------------------|
+| `key`         | all               | Identifier for the field; must be unique. Also the sheet column name source |
+| `label`       | all               | Text shown to the user and used as the sheet header                  |
+| `type`        | all               | `text`, `textarea`, `date`, `select`, `geolocation`, `datetime`, `photos` |
+| `required`    | all               | Blocks saving when empty. Shown with `*` after the label             |
+| `group`       | all               | Places the field in a boxed group defined under `groups`             |
+| `wide`        | all               | Spans the full row inside its group                                  |
+| `auto`        | geolocation, datetime | Marks the field as automatically collected                       |
+| `unique`      | text              | Server rejects duplicates (case-insensitive)                         |
+| `maxLength`   | text, textarea    | Character limit                                                      |
+| `placeholder` | text, textarea    | Hint text                                                            |
+| `rows`        | textarea          | Initial height in rows                                               |
+| `options`     | select            | List of choices, shown in the order given                            |
+| `prefill`     | date              | `"today"` fills the field with today's date (local time)            |
+| `afterField`  | date              | Rejects a value earlier than the named field's value                 |
+| `showWhen`    | any               | `{"key": "...", "equals": "..."}`: shows the field only when the named field has that value |
+| `help`        | all               | Helper text under the field                                          |
+| `maxCount`    | photos            | Maximum number of photos                                             |
+| `accept`      | photos            | File types accepted (default `image/*`)                              |
 
-To add a text field, add an entry with `"type": "text"`. The sheet column is
-created automatically on the first save. If you change the field order or add
-fields to a sheet that already has data, update the header row to match.
+Groups are defined like this:
+
+```json
+"groups": {
+  "tree": { "label": "Tree" }
+}
+```
+
+Adding a field creates its sheet column on the first save only. For a sheet that
+already has data, add the column header yourself, in the same order as the fields
+in `./app.json`.
 
 ## Notes and limitations
 
 - **Token security:** The site is static, so `apiToken` is visible to anyone who
   views the page source. It deters casual misuse, but it is not real security.
   Anyone with the Web app URL can post entries, so keep the URL private.
+- **Addresses:** Each entry's GPS location is converted to a street address by
+  Apps Script's built-in geocoder and saved in the sheet's **Address** column. The
+  first time you deploy this version, Apps Script asks you to authorize access to
+  Google Maps. Approve it, or the address column stays blank. The sheet also needs
+  an **Address** column, placed before **Saved at (server)**, if it already has data.
 - **Redeploying the backend:** After editing `Code.gs`, use **Deploy > Manage
   deployments > Edit > New version** so the `/exec` URL keeps working.
 - **Photo sharing:** Uploaded photos are set to "anyone with the link can view."
   Change `setSharing` in `Code.gs` if you prefer private files.
 - **Payload size:** Photos are resized to 1600px and compressed to JPEG, which
-  keeps each request small. Adjust `config/app.json` > `images` if needed.
+  keeps each request small. Adjust `./app.json` > `images` if needed.
